@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline';">
+    <title>REST Forwarder</title>
+    <link rel="stylesheet" href="styles/main.css">
+</head>
+<body>
+    <div class="app-container">
+        <!-- Header -->
+        <header class="header">
+            <div class="header-brand">
+                <div class="header-logo">⚡</div>
+                <h1 class="header-title">REST Forwarder</h1>
+            </div>
+            <div class="header-status">
+                <div class="status-indicator">
+                    <span class="status-dot" id="statusDot"></span>
+                    <span class="status-text" id="statusText">Stopped</span>
+                </div>
+            </div>
+        </header>
+
+        <!-- Main Content -->
+        <main class="main-content">
+            <!-- Sidebar Navigation -->
+            <nav class="sidebar">
+                <div class="nav-section">
+                    <div class="nav-section-title">Server</div>
+                    <div class="nav-item active" data-section="dashboard">
+                        <span class="nav-item-icon">📊</span>
+                        <span class="nav-item-text">Dashboard</span>
+                    </div>
+                    <div class="nav-item" data-section="proxy">
+                        <span class="nav-item-icon">🔄</span>
+                        <span class="nav-item-text">Proxy Settings</span>
+                    </div>
+                </div>
+
+                <div class="nav-section">
+                    <div class="nav-section-title">Security</div>
+                    <div class="nav-item" data-section="authentication">
+                        <span class="nav-item-icon">🔐</span>
+                        <span class="nav-item-text">Authentication</span>
+                    </div>
+                    <div class="nav-item" data-section="whitelist">
+                        <span class="nav-item-icon">🛡️</span>
+                        <span class="nav-item-text">Whitelists</span>
+                    </div>
+                    <div class="nav-item" data-section="ssl">
+                        <span class="nav-item-icon">🔒</span>
+                        <span class="nav-item-text">SSL/TLS</span>
+                    </div>
+                </div>
+
+                <div class="nav-section">
+                    <div class="nav-section-title">Application</div>
+                    <div class="nav-item" data-section="settings">
+                        <span class="nav-item-icon">⚙️</span>
+                        <span class="nav-item-text">Settings</span>
+                    </div>
+                    <div class="nav-item" data-section="about">
+                        <span class="nav-item-icon">ℹ️</span>
+                        <span class="nav-item-text">About</span>
+                    </div>
+                </div>
+
+                <div class="sidebar-footer">
+                    <div class="version-info" id="versionInfo">v1.0.0</div>
+                </div>
+            </nav>
+
+            <!-- Content Area -->
+            <div class="content-area">
+                <!-- Dashboard Section -->
+                <section class="content-section active" id="section-dashboard">
+                    <div class="section-header">
+                        <h2 class="section-title">Dashboard</h2>
+                        <p class="section-description">Monitor and control your REST proxy server</p>
+                    </div>
+
+                    <!-- Quick Stats -->
+                    <div class="stats-grid">
+                        <div class="stat-card">
+                            <div class="stat-icon">🌐</div>
+                            <div class="stat-content">
+                                <span class="stat-value" id="statListenPort">8080</span>
+                                <span class="stat-label">Listen Port</span>
+                            </div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon">🎯</div>
+                            <div class="stat-content">
+                                <span class="stat-value" id="statTargetPort">3000</span>
+                                <span class="stat-label">Target Port</span>
+                            </div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon">🔐</div>
+                            <div class="stat-content">
+                                <span class="stat-value" id="statAuthType">None</span>
+                                <span class="stat-label">Auth Type</span>
+                            </div>
+                        </div>
+                        <div class="stat-card">
+                            <div class="stat-icon">⏱️</div>
+                            <div class="stat-content">
+                                <span class="stat-value" id="statUptime">--:--:--</span>
+                                <span class="stat-label">Uptime</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Control Panel -->
+                    <div class="card">
+                        <div class="card-header">
+                            <h3 class="card-title">
+                                <span class="card-icon">⚡</span>
+                                Server Control
+                            </h3>
+                        </div>
+                        <div class="control-panel">
+                            <div class="server-info">
+                                <div class="info-row">
+                                    <span class="info-label">Listen Address:</span>
+                                    <span class="info-value" id="infoListenAddress">0.0.0.0:8080</span>
+                                </div>
+                                <div class="info-row">
+                                    <span class="info-label">Target URL:</span>
+                                    <span class="info-value" id="infoTargetUrl">http://localhost:3000</span>
+                                </div>
+                                <div class="info-row">
+                                    <span class="info-label">Protocol:</span>
+                                    <span class="info-value" id="infoProtocol">HTTP</span>
+                                </div>
+                            </div>
+                            <div class="server-controls">
+                                <button class="btn btn-success control-btn" id="btnStart">
+                                    ▶️ Start Server
+                                </button>
+                                <button class="btn btn-danger control-btn" id="btnStop" disabled>
+                                    ⏹️ Stop Server
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Log Viewer -->
+                    <div class="card">
+                        <div class="card-header">
+                            <h3 class="card-title">
+                                <span class="card-icon">📋</span>
+                                Request Log
+                            </h3>
+                            <div class="btn-group">
+                                <button class="btn btn-secondary btn-sm" id="btnClearLogs">Clear</button>
+                            </div>
+                        </div>
+                        <div class="log-viewer">
+                            <div class="log-content" id="logContent">
+                                <div class="log-empty">No log entries yet. Start the server to see activity.</div>
+                            </div>
+                        </div>
+                    </div>
+                </section>
+
+                <!-- Proxy Settings Section -->
+                <section class="content-section" id="section-proxy">
+                    <div class="section-header">
+                        <h2 class="section-title">Proxy Settings</h2>
+                        <p class="section-description">Configure how requests are forwarded to the target server</p>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <h3 class="card-title">
+                                <span class="card-icon">🌐</span>
+                                Listen Configuration
+                            </h3>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label class="form-label">Listen Host</label>
+                                <input type="text" class="form-input monospace" id="listenHost" placeholder="0.0.0.0">
+                                <p class="form-hint">Use 0.0.0.0 to listen on all interfaces, or 127.0.0.1 for localhost only</p>
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Listen Port <span class="required">*</span></label>
+                                <input type="number" class="form-input monospace" id="listenPort" min="1" max="65535" placeholder="8080">
+                                <p class="form-hint">Port number to listen on (1-65535)</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <h3 class="card-title">
+                                <span class="card-icon">🎯</span>
+                                Target Configuration
+                            </h3>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Target URL <span class="required">*</span></label>
+                            <input type="url" class="form-input monospace" id="targetUrl" placeholder="http://localhost:3000">
+                            <p class="form-hint">The base URL to forward requests to (e.g., http://localhost:3000 or https://api.example.com)</p>
+                        </div>
+                    </div>
+
+                    <div class="btn-group">
+                        <button class="btn btn-primary" id="btnSaveProxy">💾 Save Settings</button>
+                        <button class="btn btn-secondary" id="btnResetProxy">↩️ Reset</button>
+                    </div>
+                </section>
+
+                <!-- Authentication Section -->
+                <section class="content-section" id="section-authentication">
+                    <div class="section-header">
+                        <h2 class="section-title">Authentication</h2>
+                        <p class="section-description">Configure authentication requirements for incoming requests</p>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <h3 class="card-title">
+                                <span class="card-icon">🔐</span>
+                                Authentication Settings
+                            </h3>
+                        </div>
+
+                        <div class="toggle-group">
+                            <div class="toggle-label">
+                                <span class="toggle-title">Enable Authentication</span>
+                                <span class="toggle-description">Require authentication for all incoming requests</span>
+                            </div>
+                            <label class="toggle-switch">
+                                <input type="checkbox" id="authEnabled">
+                                <span class="toggle-slider"></span>
+                            </label>
+                        </div>
+
+                        <div class="form-group" style="margin-top: 1rem;">
+                            <label class="form-label">Authentication Type</label>
+                            <select class="form-select" id="authType">
+                                <option value="none">None</option>
+                                <option value="basic">Basic Authentication</option>
+                                <option value="bearer">Bearer Token</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <!-- Basic Auth Settings -->
+                    <div class="card" id="basicAuthCard" style="display: none;">
+                        <div class="card-header">
+                            <h3 class="card-title">
+                                <span class="card-icon">👤</span>
+                                Basic Authentication
+                            </h3>
+                        </div>
+                        <div class="form-row">
+                            <div class="form-group">
+                                <label class="form-label">Username <span class="required">*</span></label>
+                                <input type="text" class="form-input" id="basicUsername" placeholder="Enter username">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">Password <span class="required">*</span></label>
+                                <input type="password" class="form-input" id="basicPassword" placeholder="Enter password">
+                            </div>
+                        </div>
+                        <div class="alert alert-info">
+                            <span class="alert-icon">💡</span>
+                            <div class="alert-content">
+                                <div class="alert-message">Clients should send credentials using the <code>Authorization: Basic base64(username:password)</code> header</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Bearer Token Settings -->
+                    <div class="card" id="bearerAuthCard" style="display: none;">
+                        <div class="card-header">
+                            <h3 class="card-title">
+                                <span class="card-icon">🎫</span>
+                                Bearer Token
+                            </h3>
+                        </div>
+                        <div class="form-group">
+                            <label class="form-label">Token <span class="required">*</span></label>
+                            <input type="password" class="form-input monospace" id="bearerToken" placeholder="Enter bearer token">
+                            <p class="form-hint">A secure token that clients must provide to access the proxy</p>
+                        </div>
+                        <div class="alert alert-info">
+                            <span class="alert-icon">💡</span>
+                            <div class="alert-content">
+                                <div class="alert-message">Clients should send the token using the <code>Authorization: Bearer &lt;token&gt;</code> header</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="btn-group">
+                        <button class="btn btn-primary" id="btnSaveAuth">💾 Save Settings</button>
+                    </div>
+                </section>
+
+                <!-- Whitelist Section -->
+                <section class="content-section" id="section-whitelist">
+                    <div class="section-header">
+                        <h2 class="section-title">Whitelists</h2>
+                        <p class="section-description">Control which IPs and routes can access the proxy</p>
+                    </div>
+
+                    <!-- IP Whitelist -->
+                    <div class="card">
+                        <div class="card-header">
+                            <h3 class="card-title">
+                                <span class="card-icon">🌐</span>
+                                IP Whitelist
+                            </h3>
+                        </div>
+
+                        <div class="toggle-group">
+                            <div class="toggle-label">
+                                <span class="toggle-title">Enable IP Whitelist</span>
+                                <span class="toggle-description">Only allow requests from specified IP addresses</span>
+                            </div>
+                            <label class="toggle-switch">
+                                <input type="checkbox" id="ipWhitelistEnabled">
+                                <span class="toggle-slider"></span>
+                            </label>
+                        </div>
+
+                        <div class="form-group" style="margin-top: 1rem;">
+                            <label class="form-label">Allowed IP Addresses</label>
+                            <div class="tag-input-wrapper">
+                                <input type="text" class="form-input monospace" id="ipWhitelistInput" placeholder="Enter IP address (e.g., 192.168.1.100 or 192.168.1.0/24)">
+                                <button class="btn btn-secondary" id="btnAddIp">Add</button>
+                            </div>
+                            <p class="form-hint">Supports single IPs, CIDR notation (192.168.1.0/24), and wildcards (192.168.*.*)</p>
+                            <div class="tags-container" id="ipWhitelistTags"></div>
+                        </div>
+                    </div>
+
+                    <!-- Route Whitelist -->
+                    <div class="card">
+                        <div class="card-header">
+                            <h3 class="card-title">
+                                <span class="card-icon">🛣️</span>
+                                Route Whitelist
+                            </h3>
+                        </div>
+
+                        <div class="toggle-group">
+                            <div class="toggle-label">
+                                <span class="toggle-title">Enable Route Whitelist</span>
+                                <span class="toggle-description">Only allow requests to specified routes/paths</span>
+                            </div>
+                            <label class="toggle-switch">
+                                <input type="checkbox" id="routeWhitelistEnabled">
+                                <span class="toggle-slider"></span>
+                            </label>
+                        </div>
+
+                        <div class="form-group" style="margin-top: 1rem;">
+                            <label class="form-label">Allowed Routes</label>
+                            <div class="tag-input-wrapper">
+                                <input type="text" class="form-input monospace" id="routeWhitelistInput" placeholder="Enter route (e.g., GET /api/users or /api/*)">
+                                <button class="btn btn-secondary" id="btnAddRoute">Add</button>
+                            </div>
+                            <p class="form-hint">Format: "METHOD /path" or just "/path" for any method. Use * for wildcards.</p>
+                            <div class="tags-container" id="routeWhitelistTags"></div>
+                        </div>
+                    </div>
+
+                    <div class="btn-group">
+                        <button class="btn btn-primary" id="btnSaveWhitelist">💾 Save Settings</button>
+                    </div>
+                </section>
+
+                <!-- SSL/TLS Section -->
+                <section class="content-section" id="section-ssl">
+                    <div class="section-header">
+                        <h2 class="section-title">SSL/TLS</h2>
+                        <p class="section-description">Configure HTTPS and certificate options</p>
+                    </div>
+
+                    <!-- Server HTTPS -->
+                    <div class="card">
+                        <div class="card-header">
+                            <h3 class="card-title">
+                                <span class="card-icon">🔒</span>
+                                Proxy Server HTTPS
+                            </h3>
+                        </div>
+
+                        <div class="toggle-group">
+                            <div class="toggle-label">
+                                <span class="toggle-title">Enable HTTPS</span>
+                                <span class="toggle-description">Run the proxy server with HTTPS (requires certificates)</span>
+                            </div>
+                            <label class="toggle-switch">
+                                <input type="checkbox" id="useHttps">
+                                <span class="toggle-slider"></span>
+                            </label>
+                        </div>
+
+                        <div id="httpsSettings" style="display: none; margin-top: 1rem;">
+                            <div class="form-group">
+                                <label class="form-label">SSL Key File Path <span class="required">*</span></label>
+                                <input type="text" class="form-input monospace" id="httpsKeyPath" placeholder="/path/to/server.key">
+                            </div>
+                            <div class="form-group">
+                                <label class="form-label">SSL Certificate File Path <span class="required">*</span></label>
+                                <input type="text" class="form-input monospace" id="httpsCertPath" placeholder="/path/to/server.crt">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Target HTTPS Settings -->
+                    <div class="card">
+                        <div class="card-header">
+                            <h3 class="card-title">
+                                <span class="card-icon">🎯</span>
+                                Target Connection
+                            </h3>
+                        </div>
+
+                        <div class="toggle-group">
+                            <div class="toggle-label">
+                                <span class="toggle-title">Force HTTPS to Target</span>
+                                <span class="toggle-description">Always use HTTPS when connecting to the target server</span>
+                            </div>
+                            <label class="toggle-switch">
+                                <input type="checkbox" id="targetUseHttps">
+                                <span class="toggle-slider"></span>
+                            </label>
+                        </div>
+
+                        <div class="toggle-group">
+                            <div class="toggle-label">
+                                <span class="toggle-title">Skip Certificate Verification</span>
+                                <span class="toggle-description">Allow connections to targets with self-signed or invalid certificates</span>
+                            </div>
+                            <label class="toggle-switch">
+                                <input type="checkbox" id="skipCertVerification">
+                                <span class="toggle-slider"></span>
+                            </label>
+                        </div>
+
+                        <div class="alert alert-warning" style="margin-top: 1rem;">
+                            <span class="alert-icon">⚠️</span>
+                            <div class="alert-content">
+                                <div class="alert-title">Security Warning</div>
+                                <div class="alert-message">Skipping certificate verification makes connections vulnerable to man-in-the-middle attacks. Only use this option for local development or trusted networks.</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="btn-group">
+                        <button class="btn btn-primary" id="btnSaveSsl">💾 Save Settings</button>
+                    </div>
+                </section>
+
+                <!-- Settings Section -->
+                <section class="content-section" id="section-settings">
+                    <div class="section-header">
+                        <h2 class="section-title">Application Settings</h2>
+                        <p class="section-description">Configure application behavior and startup options</p>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <h3 class="card-title">
+                                <span class="card-icon">🚀</span>
+                                Startup Options
+                            </h3>
+                        </div>
+
+                        <div class="toggle-group">
+                            <div class="toggle-label">
+                                <span class="toggle-title">Start with System</span>
+                                <span class="toggle-description">Automatically start REST Forwarder when you log in</span>
+                            </div>
+                            <label class="toggle-switch">
+                                <input type="checkbox" id="autoStart">
+                                <span class="toggle-slider"></span>
+                            </label>
+                        </div>
+
+                        <div class="toggle-group">
+                            <div class="toggle-label">
+                                <span class="toggle-title">Start Minimized</span>
+                                <span class="toggle-description">Start the application minimized to system tray</span>
+                            </div>
+                            <label class="toggle-switch">
+                                <input type="checkbox" id="startMinimized">
+                                <span class="toggle-slider"></span>
+                            </label>
+                        </div>
+
+                        <div class="toggle-group">
+                            <div class="toggle-label">
+                                <span class="toggle-title">Auto-start Server</span>
+                                <span class="toggle-description">Automatically start the proxy server when application launches</span>
+                            </div>
+                            <label class="toggle-switch">
+                                <input type="checkbox" id="serverAutoStart">
+                                <span class="toggle-slider"></span>
+                            </label>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <h3 class="card-title">
+                                <span class="card-icon">📋</span>
+                                Logging
+                            </h3>
+                        </div>
+
+                        <div class="toggle-group">
+                            <div class="toggle-label">
+                                <span class="toggle-title">Enable Logging</span>
+                                <span class="toggle-description">Log incoming requests and server events</span>
+                            </div>
+                            <label class="toggle-switch">
+                                <input type="checkbox" id="loggingEnabled">
+                                <span class="toggle-slider"></span>
+                            </label>
+                        </div>
+
+                        <div class="form-group" style="margin-top: 1rem;">
+                            <label class="form-label">Log Level</label>
+                            <select class="form-select" id="logLevel">
+                                <option value="error">Error - Only errors</option>
+                                <option value="warn">Warning - Errors and warnings</option>
+                                <option value="info">Info - Standard logging</option>
+                                <option value="debug">Debug - Verbose logging</option>
+                            </select>
+                        </div>
+                    </div>
+
+                    <div class="btn-group">
+                        <button class="btn btn-primary" id="btnSaveSettings">💾 Save Settings</button>
+                    </div>
+                </section>
+
+                <!-- About Section -->
+                <section class="content-section" id="section-about">
+                    <div class="section-header">
+                        <h2 class="section-title">About REST Forwarder</h2>
+                        <p class="section-description">A powerful REST API proxy and forwarder</p>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <h3 class="card-title">
+                                <span class="card-icon">ℹ️</span>
+                                Application Info
+                            </h3>
+                        </div>
+
+                        <div class="info-row" style="margin-bottom: 0.75rem;">
+                            <span class="info-label">Version:</span>
+                            <span class="info-value" id="aboutVersion">1.0.0</span>
+                        </div>
+                        <div class="info-row" style="margin-bottom: 0.75rem;">
+                            <span class="info-label">Author:</span>
+                            <span class="info-value">Simone Montanari</span>
+                        </div>
+                        <div class="info-row" style="margin-bottom: 0.75rem;">
+                            <span class="info-label">License:</span>
+                            <span class="info-value">MIT</span>
+                        </div>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <h3 class="card-title">
+                                <span class="card-icon">✨</span>
+                                Features
+                            </h3>
+                        </div>
+
+                        <ul style="color: var(--text-secondary); padding-left: 1.5rem;">
+                            <li style="margin-bottom: 0.5rem;">HTTP/HTTPS request forwarding</li>
+                            <li style="margin-bottom: 0.5rem;">Basic and Bearer token authentication</li>
+                            <li style="margin-bottom: 0.5rem;">IP address whitelisting with CIDR support</li>
+                            <li style="margin-bottom: 0.5rem;">Route/path whitelisting with wildcards</li>
+                            <li style="margin-bottom: 0.5rem;">SSL/TLS support with certificate bypass option</li>
+                            <li style="margin-bottom: 0.5rem;">System tray integration</li>
+                            <li style="margin-bottom: 0.5rem;">Auto-start with system</li>
+                            <li style="margin-bottom: 0.5rem;">Persistent settings</li>
+                            <li style="margin-bottom: 0.5rem;">Real-time request logging</li>
+                        </ul>
+                    </div>
+
+                    <div class="card">
+                        <div class="card-header">
+                            <h3 class="card-title">
+                                <span class="card-icon">🔗</span>
+                                Links
+                            </h3>
+                        </div>
+
+                        <div class="btn-group">
+                            <button class="btn btn-secondary" id="btnGithub">
+                                📦 GitHub Repository
+                            </button>
+                            <button class="btn btn-secondary" id="btnIssues">
+                                🐛 Report Issue
+                            </button>
+                        </div>
+                    </div>
+                </section>
+            </div>
+        </main>
+    </div>
+
+    <!-- Toast Container -->
+    <div class="toast-container" id="toastContainer"></div>
+
+    <script src="app.js"></script>
+</body>
+</html>
